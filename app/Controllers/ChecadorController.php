@@ -67,7 +67,7 @@ class ChecadorController extends Controller
         ], 'layouts/kiosco');
     }
 
-    /** Guarda la visita y notifica al anfitrión. */
+    /** Guarda la visita y notifica al anfitrión (y a sus correos en copia). */
     public function store(): void
     {
         $disp = $this->dispositivoActual();
@@ -137,7 +137,14 @@ class ChecadorController extends Controller
             'motivo'    => $motivo, 'personas' => $personas, 'telefono' => $telefono,
             'hora'      => date('d/m/Y H:i'),
         ];
-        Mailer::enviar($anfitrion['email'], 'Tienes una visita en recepción — ' . $nombre, 'visita_nueva', $datos);
+        // Al anfitrión, con sus correos en copia (CC) configurados en el panel.
+        Mailer::enviar(
+            $anfitrion['email'],
+            'Tienes una visita en recepción — ' . $nombre,
+            'visita_nueva',
+            $datos,
+            Anfitrion::copias($anfitrion)
+        );
 
         // Copia opcional a un buzón de recepción (config VISITAS_COPIA_EMAIL).
         $copia = (string) config('app.visitas.copia_email', '');

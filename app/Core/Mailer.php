@@ -48,20 +48,33 @@ class Mailer
      * @param string          $asunto  Asunto.
      * @param string          $vista   Nombre de la plantilla en Views/emails (sin ruta ni .php).
      * @param array           $datos   Variables para la plantilla.
+     * @param string|string[] $cc      Destinatario(s) en copia (opcional).
      */
-    public static function enviar($to, string $asunto, string $vista, array $datos = []): bool
+    public static function enviar($to, string $asunto, string $vista, array $datos = [], $cc = []): bool
     {
         $cfg  = config('app.mail', []);
         $html = self::render($vista, $datos + ['asunto' => $asunto]);
-        $destinatarios = array_filter(array_map('trim', (array) $to));
+        $destinatarios = array_values(array_filter(array_map('trim', (array) $to)));
 
         if (!$destinatarios) {
             return false;
         }
 
+        // Copias: sin vacíos ni repetidos, y sin quien ya va como destinatario.
+        $enTo  = array_map('strtolower', $destinatarios);
+        $copias = [];
+        foreach (array_filter(array_map('trim', (array) $cc)) as $c) {
+            $k = strtolower($c);
+            if (!in_array($k, $enTo, true) && !isset($copias[$k])) {
+                $copias[$k] = $c;
+            }
+        }
+        $copias = array_values($copias);
+        $logCc  = $copias ? ' | cc: ' . implode(', ', $copias) : '';
+
         // Modo desarrollo: no se envía, se registra el correo.
         if (($cfg['mailer'] ?? 'log') === 'log') {
-            self::log('LOG (no enviado) a ' . implode(', ', $destinatarios)
+            self::log('LOG (no enviado) a ' . implode(', ', $destinatarios) . $logCc
                 . ' | asunto: ' . $asunto);
             return true;
         }
@@ -85,10 +98,10 @@ class Mailer
                 $embebidos = is_file($logoPath)
                     ? [['cid' => self::LOGO_CID, 'path' => $logoPath, 'nombre' => basename($logoPath)]]
                     : null;
-                GraphMailer::enviar($graphCfg, $destinatarios, $asunto, $html, $embebidos);
+                GraphMailer::enviar($graphCfg, $destinatarios, $asunto, $html, $embebidos, $copias);
                 return true;
             } catch (\Throwable $e) {
-                self::log('ERROR Graph a ' . implode(', ', $destinatarios)
+                self::log('ERROR Graph a ' . implode(', ', $destinatarios) . $logCc
                     . ' | asunto: ' . $asunto . ' | ' . $e->getMessage());
                 return false;
             }
@@ -131,6 +144,9 @@ class Mailer
             foreach ($destinatarios as $dest) {
                 $mail->addAddress($dest);
             }
+            foreach ($copias as $c) {
+                $mail->addCC($c);
+            }
 
             $mail->isHTML(true);
             $mail->Subject = $asunto;
@@ -140,7 +156,7 @@ class Mailer
             $mail->send();
             return true;
         } catch (PHPMailerException | \Throwable $e) {
-            self::log('ERROR al enviar a ' . implode(', ', $destinatarios)
+            self::log('ERROR al enviar a ' . implode(', ', $destinatarios) . $logCc
                 . ' | asunto: ' . $asunto . ' | ' . $e->getMessage());
             return false;
         }

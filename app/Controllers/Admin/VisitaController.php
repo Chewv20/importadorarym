@@ -12,6 +12,9 @@ use App\Models\Oficina;
 
 class VisitaController extends BaseController
 {
+    /** Máximo de correos en copia (CC) por anfitrión. */
+    private const MAX_COPIAS = 5;
+
     /* --------------------------------- Historial --------------------- */
 
     public function index(): void
@@ -279,19 +282,39 @@ class VisitaController extends BaseController
         return [
             'nombre'     => str_clean($_POST['nombre'] ?? '', 120),
             'email'      => str_clean($_POST['email'] ?? '', 191),
+            'emails_cc'  => str_clean($_POST['emails_cc'] ?? '', 500),
             'area'       => str_clean($_POST['area'] ?? '', 100),
             'oficina_id' => (int) ($_POST['oficina_id'] ?? 0) ?: null,
             'activo'     => !empty($_POST['activo']),
         ];
     }
 
-    private function validarAnfitrion(array $d): ?string
+    /** Valida el anfitrión; además normaliza $d['emails_cc'] (por eso va por referencia). */
+    private function validarAnfitrion(array &$d): ?string
     {
         if ($d['nombre'] === '') {
             return 'Escribe el nombre del anfitrión.';
         }
         if (!filter_var($d['email'], FILTER_VALIDATE_EMAIL)) {
             return 'Captura un correo válido para el anfitrión.';
+        }
+        if ($d['emails_cc'] !== '') {
+            // Acepta coma, punto y coma o espacios como separador; se guarda
+            // normalizado ("a@x, b@y"), sin repetidos ni el propio anfitrión.
+            $copias = [];
+            foreach (preg_split('/[\s,;]+/', $d['emails_cc'], -1, PREG_SPLIT_NO_EMPTY) as $c) {
+                if (!filter_var($c, FILTER_VALIDATE_EMAIL)) {
+                    return 'El correo en copia "' . $c . '" no es válido.';
+                }
+                $k = strtolower($c);
+                if ($k !== strtolower($d['email'])) {
+                    $copias[$k] = $c;
+                }
+            }
+            if (count($copias) > self::MAX_COPIAS) {
+                return 'Máximo ' . self::MAX_COPIAS . ' correos en copia por anfitrión.';
+            }
+            $d['emails_cc'] = implode(', ', $copias);
         }
         if ($d['area'] === '') {
             return 'Indica el área del anfitrión (es lo que ve el visitante en el kiosco).';

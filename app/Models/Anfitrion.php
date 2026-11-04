@@ -57,10 +57,11 @@ class Anfitrion extends Model
     public function crear(array $d): int
     {
         $this->db->prepare(
-            "INSERT INTO anfitriones (nombre, email, area, oficina_id, activo) VALUES (?, ?, ?, ?, ?)"
+            "INSERT INTO anfitriones (nombre, email, emails_cc, area, oficina_id, activo) VALUES (?, ?, ?, ?, ?, ?)"
         )->execute([
             $d['nombre'],
             $d['email'],
+            ($d['emails_cc'] ?? '') ?: null,
             ($d['area'] ?? '') ?: null,
             $d['oficina_id'] ?? null,
             !empty($d['activo']) ? 1 : 0,
@@ -71,15 +72,23 @@ class Anfitrion extends Model
     public function actualizar(int $id, array $d): void
     {
         $this->db->prepare(
-            "UPDATE anfitriones SET nombre = ?, email = ?, area = ?, oficina_id = ?, activo = ? WHERE id = ?"
+            "UPDATE anfitriones SET nombre = ?, email = ?, emails_cc = ?, area = ?, oficina_id = ?, activo = ? WHERE id = ?"
         )->execute([
             $d['nombre'],
             $d['email'],
+            ($d['emails_cc'] ?? '') ?: null,
             ($d['area'] ?? '') ?: null,
             $d['oficina_id'] ?? null,
             !empty($d['activo']) ? 1 : 0,
             $id,
         ]);
+    }
+
+    /** Correos en copia del anfitrión como arreglo (columna guardada "a@x, b@y"). */
+    public static function copias(array $anfitrion): array
+    {
+        $raw = (string) ($anfitrion['emails_cc'] ?? '');
+        return array_values(array_filter(array_map('trim', explode(',', $raw))));
     }
 
     public function eliminar(int $id): void

@@ -38,7 +38,8 @@ class GraphMailer
         array $destinatarios,
         string $asunto,
         string $html,
-        ?array $embebidos = null
+        ?array $embebidos = null,
+        array $cc = []
     ): void {
         $token = self::obtenerToken($cfg);
 
@@ -74,6 +75,12 @@ class GraphMailer
             ],
             'saveToSentItems' => true,
         ];
+        if ($cc) {
+            $payload['message']['ccRecipients'] = array_map(
+                static fn (string $d) => ['emailAddress' => ['address' => $d]],
+                array_values($cc)
+            );
+        }
         if ($attachments) {
             $payload['message']['attachments'] = $attachments;
         }
