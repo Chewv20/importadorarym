@@ -23,6 +23,13 @@ class ChecadorController extends Controller
         $model = new ChecadorDispositivo();
         $disp  = $model->porActivacionToken(hash('sha256', $token));
         if (!$disp) {
+            // Enlace ya consumido pero la tablet sí está autorizada (p. ej. se
+            // abrió la app desde el historial o con "atrás"): directo al registro
+            // en vez de dejarla en una pantalla de error sin salida.
+            if ($this->dispositivoActual()) {
+                $this->redirect('/checador');
+                return;
+            }
             $this->noAutorizado('El enlace de activación no es válido o ya fue usado.');
             return;
         }

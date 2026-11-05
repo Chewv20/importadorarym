@@ -7,7 +7,8 @@
             </div>
             <h1>¡Registro recibido!</h1>
             <p>Avisamos a <strong><?= e($anfitrion) ?></strong> que llegaste.<br>Por favor toma asiento; en un momento te atienden.</p>
-            <a class="kiosco-btn" href="<?= url('/checador') ?>">Registrar otra visita</a>
+            <a class="kiosco-btn" href="<?= url('/checador') ?>" data-kiosco-reinicio>Registrar otra visita</a>
+            <p class="kiosco-msg__hint" data-kiosco-cuenta hidden>Esta pantalla se reinicia en <span data-kiosco-segundos>15</span> s.</p>
         </div>
     </div>
 </div>

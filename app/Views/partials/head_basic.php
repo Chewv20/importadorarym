@@ -11,7 +11,9 @@ $t = $title ?? 'Portal — Importadora RYM';
 
 <link rel="icon" href="<?= asset('assets/img/logos/favicon.ico') ?>" sizes="any">
 <meta name="theme-color" content="#2A3A8F">
-<link rel="manifest" href="<?= asset('manifest.webmanifest') ?>">
+<?php /* El kiosco de visitas usa su propio manifest (otra app instalable, con
+         scope limitado a /checador): lo indica su layout con $manifest. */ ?>
+<link rel="manifest" href="<?= asset($manifest ?? 'manifest.webmanifest') ?>">
 <link rel="apple-touch-icon" href="<?= asset('assets/img/icons/apple-touch-icon.png') ?>">
 
 <?php /* Tipografía autoalojada (ver layouts/main.php): el preload va SIN ?v= para
