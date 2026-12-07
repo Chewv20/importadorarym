@@ -71,6 +71,7 @@ class ChecadorController extends Controller
             'dispositivo' => $disp['nombre'],
             'error'       => flash('checador_error'),
             'old'         => $old,
+            'csrf'        => $this->tokenFormulario($disp),
         ], 'layouts/kiosco');
     }
 
@@ -83,7 +84,7 @@ class ChecadorController extends Controller
             return;
         }
 
-        if (!csrf_verify($_POST['_csrf'] ?? null)) {
+        if (!hash_equals($this->tokenFormulario($disp), (string) ($_POST['_csrf'] ?? ''))) {
             flash('checador_error', 'La sesión expiró. Intenta de nuevo.');
             $this->redirect('/checador');
         }
@@ -166,6 +167,23 @@ class ChecadorController extends Controller
     }
 
     /* --------------------------------- Utilidades -------------------- */
+
+    /**
+     * Token anti-CSRF del formulario del kiosco, ligado al dispositivo y no a
+     * la sesión PHP. La tablet puede pasar horas con el formulario abierto sin
+     * registros: la sesión caduca (session.gc_maxlifetime) y un token de sesión
+     * ya no coincidiría, así que el primer registro tras la pausa fallaba con
+     * "La sesión expiró". Este token solo cambia si la tablet se vuelve a
+     * activar o si cambia APP_KEY.
+     */
+    private function tokenFormulario(array $disp): string
+    {
+        return hash_hmac(
+            'sha256',
+            'checador|' . (int) $disp['id'] . '|' . (string) ($disp['device_token_hash'] ?? ''),
+            (string) config('app.key', '')
+        );
+    }
 
     /** Dispositivo autorizado según la cookie, o null. */
     private function dispositivoActual(): ?array

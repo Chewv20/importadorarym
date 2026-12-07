@@ -4,6 +4,7 @@
  * @var string $dispositivo
  * @var string|null $error
  * @var array $old
+ * @var string $csrf
  */
 ?>
 <div class="kiosco-card">
@@ -21,7 +22,7 @@
             <div class="kiosco-alert">Aún no hay anfitriones registrados. Avisa al personal de recepción.</div>
         <?php else: ?>
         <form method="post" action="<?= url('/checador') ?>" autocomplete="off">
-            <?= csrf_field() ?>
+            <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
             <?= honeypot_field() ?>
 
             <div class="kiosco-field">
